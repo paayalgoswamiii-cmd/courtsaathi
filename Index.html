@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CourtSaathi — Chamber Dashboard</title>
+<style>
+  :root { --navy:#0d1b2a; --navy2:#152640; --gold:#d4a017; --bg:#f4f6fa; --txt:#1b263b; --mut:#64748b; }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { font-family:'Segoe UI', Arial, sans-serif; background:var(--bg); color:var(--txt); }
+  .sidebar { width:220px; background:var(--navy); color:white; padding:18px 14px; position:fixed; height:100vh; }
+  .brand { display:flex; align-items:center; gap:10px; padding:8px; margin-bottom:20px; }
+  .brand .logo { width:40px; height:40px; background:var(--gold); border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:20px; }
+  .brand h1 { font-size:18px; } .brand p { font-size:10px; color:#8fa3bd; }
+  .nav-item { display:flex; align-items:center; gap:10px; padding:11px 14px; border-radius:10px; cursor:pointer; font-size:14px; color:#cdd9e8; margin-bottom:4px; }
+  .nav-item:hover { background:var(--navy2); }
+  .nav-item.active { background:var(--gold); color:var(--navy); font-weight:600; }
+  .sidebar .foot { position:absolute; bottom:16px; left:14px; right:14px; font-size:10px; color:#5b7290; text-align:center; }
+  .main { margin-left:220px; padding:22px 30px; }
+  .topbar { display:flex; align-items:center; justify-content:space-between; margin-bottom:20px; }
+  .topbar h2 { font-size:24px; }
+  .who { display:flex; align-items:center; gap:10px; background:white; padding:8px 16px; border-radius:30px; box-shadow:0 2px 8px rgba(13,27,42,.08); font-size:13px; }
+  .avatar { width:30px; height:30px; background:var(--navy); color:var(--gold); border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:bold; }
+  .section { display:none; } .section.active { display:block; }
+  .stats { display:grid; grid-template-columns:repeat(auto-fit, minmax(200px,1fr)); gap:16px; margin-bottom:22px; }
+  .stat { background:white; border-radius:14px; padding:18px; box-shadow:0 2px 10px rgba(13,27,42,.08); }
+  .stat .label { font-size:12px; color:var(--mut); margin-bottom:6px; }
+  .stat .value { font-size:28px; font-weight:700; color:var(--navy); }
+  .stat .sub { font-size:11px; color:var(--mut); margin-top:4px; }
+  .card { background:white; border-radius:14px; box-shadow:0 2px 10px rgba(13,27,42,.08); overflow:hidden; margin-bottom:22px; }
+  .card-head { display:flex; align-items:center; justify-content:space-between; padding:16px 18px; border-bottom:1px solid #eef1f6; }
+  .card-head h3 { font-size:15px; }
+  .btn { background:var(--navy); color:white; border:none; padding:9px 18px; border-radius:9px; cursor:pointer; font-size:13px; }
+  .btn.gold { background:var(--gold); color:var(--navy); font-weight:600; }
+  .btn.sm { padding:5px 12px; font-size:12px; }
+  .btn.green { background:#16a34a; }
+  table { width:100%; border-collapse:collapse; font-size:13.5px; }
+  th { text-align:left; padding:11px 16px; color:var(--mut); font-size:11px; text-transform:uppercase; letter-spacing:.5px; background:#f8fafc; border-bottom:1px solid #e2e8f0; }
+  td { padding:12px 16px; border-bottom:1px solid #f1f5f9; }
+  tr:last-child td { border-bottom:none; }
+  .badge { padding:3px 11px; border-radius:12px; font-size:11.5px; font-weight:600; display:inline-block; }
+  .b-today, .b-done, .b-paid { background:#dcfce7; color:#15803d; }
+  .b-pending { background:#fef3c7; color:#a16207; }
+  .b-due { background:#fee2e2; color:#b91c1c; }
+  .b-upcoming { background:#e0e7ff; color:#4338ca; }
+  .hall { background:#eef2f7; padding:3px 10px; border-radius:8px; font-size:12px; white-space:nowrap; }
+  .itemno { background:var(--navy); color:var(--gold); width:30px; height:30px; border-radius:8px; display:inline-flex; align-items:center; justify-content:center; font-weight:700; font-size:13px; }
+  .c-title { font-weight:600; }
+  .c-sub { color:#94a3b8; font-size:11.5px; margin-top:2px; }
+  .form-panel { display:none; background:white; border-radius:14px; padding:20px; box-shadow:0 2px 10px rgba(13,27,42,.08); margin-bottom:22px; }
+  .form-panel.open { display:block; }
+  .fgrid { display:grid; grid-template-columns:repeat(auto-fit, minmax(200px,1fr)); gap:12px; }
+  .field label { font-size:12px; color:var(--mut); display:block; margin-bottom:4px; }
+  .field input, .field select { width:100%; padding:9px 12px; border:1.5px solid #dbe3ee; border-radius:9px; font-size:13.5px; }
+  .field input:focus, .field select:focus { outline:none; border-color:var(--gold); }
+  .form-actions { margin-top:14px; display:flex; gap:10px; }
+  #toast { position:fixed; bottom:24px; right:24px; background:#16a34a; color:white; padding:12px 22px; border-radius:10px; font-size:14px; display:none; box-shadow:0 4px 14px rgba(0,0,0,.25); z-index:99; }
+  #errbar { background:#fef2f2; color:#b91c1c; padding:12px 16px; border-radius:10px; margin-bottom:16px; display:none; font-size:13px; }
+  .empty { text-align:center; color:var(--mut); padding:30px; font-size:13px; }
+  .datebar { display:flex; gap:10px; align-items:center; margin-bottom:16px; background:white; padding:12px 16px; border-radius:12px; box-shadow:0 2px 8px rgba(13,27,42,.06); }
+  .datebar input { padding:7px 10px; border:1.5px solid #dbe3ee; border-radius:8px; font-size:13px; }
+</style>
+</head>
+<body>
+<aside class="sidebar">
+  <div class="brand">
+    <div class="logo">⚖️</div>
+    <div><h1>CourtSaathi</h1><p>करकरदूमा फ्री पायलट</p></div>
+  </div>
+  <div class="nav-item active" data-tab="dashboard">📊 डैशबोर्ड</div>
+  <div class="nav-item" data-tab="cases">📁 केस</div>
+  <div class="nav-item" data-tab="causelist">📋 कॉज़ लिस्ट</div>
+  <div class="nav-item" data-tab="tasks">✅ टास्क व जूनियर्स</div>
+  <div class="nav-item" data-tab="clients">👥 क्लाइंट्स</div>
+  <div class="nav-item" data-tab="fees">💰 फीस व पेमेंट</div>
+  <div class="foot">Demo v1 • Neon + Netlify</div>
+</aside>
+
+<main class="main">
+  <div class="topbar">
+    <h2 id="page-title">डैशबोर्ड</h2>
+    <div class="who"><div class="avatar">AS</div> Adv. A. Sharma <span style="color:#94a3b8">•</span> <b style="font-size:11px">Owner</b></div>
+  </div>
+  <div id="errbar"></div>
+
+  <section id="sec-dashboard" class="section active">
+    <div class="stats">
+      <div class="stat"><div class="label">📅 आज की सुनवाई</div><div class="value" id="st-hearings">-</div><div class="sub">आज की लिस्ट में</div></div>
+      <div class="stat"><div class="label">📁 कुल केस</div><div class="value" id="st-cases">-</div><div class="sub">सक्रिय मामले</div></div>
+      <div class="stat"><div class="label">✅ लंबित टास्क</div><div class="value" id="st-tasks">-</div><div class="sub">जूनियर्स को दिए</div></div>
+      <div class="stat"><div class="label">💰 बकाया फीस</div><div class="value" id="st-fees">-</div><div class="sub">कुल पेंडिंग रकम</div></div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h3>📋 आज की कॉज़ लिस्ट</h3></div>
+      <table><thead><tr><th>आइटम</th><th>केस</th><th>हॉल</th><th>स्थिति</th></tr></thead><tbody id="cl-today"></tbody></table>
+    </div>
+    <div class="card">
+      <div class="card-head"><h3>🔔 आने वाली सुनवाई (अगले 7 दिन)</h3></div>
+      <table><thead><tr><th>तारीख</th><th>केस</th><th>हॉल</th><th>स्थिति</th></tr></thead><tbody id="up-list"></tbody></table>
+    </div>
+  </section>
+
+  <section id="sec-cases" class="section">
+    <div class="card">
+      <div class="card-head">
+        <h3>सभी केस <span class="badge b-upcoming" id="case-count"></span></h3>
+        <div style="display:flex;gap:8px">
+          <button class="btn sm" style="background:#eef2f7;color:#0d1b2a" onclick="demoSync()">🔄 एक क्लिक Sync</button>
+          <button class="btn gold" onclick="toggleForm('case')">+ नया केस</button>
+        </div>
+      </div>
+      <table><thead><tr><th>केस</th><th>मुखियल</th><th>हॉल</th><th>अगली तारीख</th><th>स्थिति</th></tr></thead><tbody id="cases-body"></tbody></table>
+    </div>
+    <div class="form-panel" id="form-case">
+      <h3 style="margin-bottom:12px">➕ नया केस</h3>
+      <div class="fgrid">
+        <div class="field" style="grid-column:1/-1"><label>केस का नाम *</label><input id="f-case-title" placeholder="जैसे: Sunita Devi vs. MCD"></div>
+        <div class="field"><label>CNR नंबर</label><input id="f-case-cnr" placeholder="DLCT01-000000-2025"></div>
+        <div class="field"><label>मुखियल (Client)</label><input id="f-case-client"></div>
+        <div class="field"><label>कोर्ट हॉल</label><input id="f-case-hall" placeholder="Court 04"></div>
+        <div class="field"><label>स्थिति / Stage</label><input id="f-case-stage" placeholder="Evidence / Arguments..."></div>
+        <div class="field"><label>अगली तारीख</label><input type="date" id="f-case-date"></div>
+        <div class="field"><label>आइटम नंबर</label><input type="number" id="f-case-item"></div>
+      </div>
+      <div class="form-actions">
+        <button class="btn gold" onclick="addCase()">💾 सेव करो</button>
+        <button class="btn sm" style="background:#e2e8f0;color:#475569" onclick="toggleForm('case')">रद्द</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="sec-causelist" class="section">
+    <div class="datebar">📅 तारीख चुनो: <input type="date" id="cl-date" onchange="renderCauseList()"> <span id="cl-info" style="color:#64748b;font-size:13px"></span></div>
+    <div class="card">
+      <table><thead><tr><th>आइटम</th><th>केस</th><th>मुखियल</th><th>हॉल</th><th>स्थिति</th></tr></thead><tbody id="cl-body"></tbody></table>
+    </div>
+  </section>
+
+  <section id="sec-tasks" class="section">
+    <div class="card">
+      <div class="card-head"><h3>टास्क बोर्ड</h3><button class="btn gold" onclick="toggleForm('task')">+ नया टास्क</button></div>
+      <table><thead><tr><th>टास्क</th><th>केस</th><th>किसे दिया</th><th>डेडलाइन</th><th>स्थिति</th><th></th></tr></thead><tbody id="tasks-body"></tbody></table>
+    </div>
+    <div class="form-panel" id="form-task">
+      <h3 style="margin-bottom:12px">➕ नया टास्क (जूनियर को दो)</h3>
+      <div class="fgrid">
+        <div class="field" style="grid-column:1/-1"><label>टास्क क्या है *</label><input id="f-task-title" placeholder="जैसे: Reply affidavit draft karo"></div>
+        <div class="field"><label>किसे दिया?</label><input id="f-task-who" placeholder="Rohit (Junior)"></div>
+        <div class="field"><label>डेडलाइन</label><input type="date" id="f-task-date"></div>
+        <div class="field"><label>केस (optional)</label><select id="f-task-case"></select></div>
+      </div>
+      <div class="form-actions">
+        <button class="btn gold" onclick="addTask()">💾 टास्क दो</button>
+        <button class="btn sm" style="background:#e2e8f0;color:#475569" onclick="toggleForm('task')">रद्द</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="sec-clients" class="section">
+    <div class="card">
+      <div class="card-head"><h3>सभी मुखियल / क्लाइंट्स</h3><button class="btn gold" onclick="toggleForm('client')">+ नया क्लाइंट</button></div>
+      <table><thead><tr><th>नाम</th><th>फोन</th><th>पता</th><th>केस</th></tr></thead><tbody id="clients-body"></tbody></table>
+    </div>
+    <div class="form-panel" id="form-client">
+      <h3 style="margin-bottom:12px">➕ नया क्लाइंट</h3>
+      <div class="fgrid">
+        <div class="field"><label>नाम *</label><input id="f-client-name"></div>
+        <div class="field"><label>फोन (WhatsApp)</label><input id="f-client-phone" placeholder="+91..."></div>
+        <div class="field"><label>पता</label><input id="f-client-addr"></div>
+      </div>
+      <div class="form-actions">
+        <button class="btn gold" onclick="addClient()">💾 सेव करो</button>
+        <button class="btn sm" style="background:#e2e8f0;color:#475569" onclick="toggleForm('client')">रद्द</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="sec-fees" class="section">
+    <div class="card">
+      <div class="card-head"><h3>फीस रजिस्टर</h3><button class="btn gold" onclick="toggleForm('fee')">+ नई फीस एंट्री</button></div>
+      <table><thead><tr><th>क्लाइंट</th><th>रकम</th><th>डेडलाइन</th><th>स्थिति</th><th></th></tr></thead><tbody id="fees-body"></tbody></table>
+    </div>
+    <div class="form-panel" id="form-fee">
+      <h3 style="margin-bottom:12px">➕ नई फीस</h3>
+      <div class="fgrid">
+        <div class="field"><label>क्लाइंट *</label><input id="f-fee-client" list="client-list"><datalist id="client-list"></datalist></div>
+        <div class="field"><label>रकम (₹) *</label><input type="number" id="f-fee-amount"></div>
+        <div class="field"><label>कब तक देनी है</label><input type="date" id="f-fee-date"></div>
+      </div>
+      <div class="form-actions">
+        <button class="btn gold" onclick="addFee()">💾 सेव करो</button>
+        <button class="btn sm" style="background:#e2e8f0;color:#475569" onclick="toggleForm('fee')">रद्द करो</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div id="toast"></div>
+
+<script>
+let DB = { cases: [], tasks: [], clients: [], fees: [] };
+const $ = id => document.getElementById(id);
+const todayStr = () => new Date().toISOString().slice(0,10);
+const esc = s => (s ?? '') === '' ? '-' : String(s).replace(/</g,'&lt;');
+const addDays = (d,n) => { const x = new Date(d+'T00:00:00'); x.setDate(x.getDate()+n); return x.toISOString().slice(0,10); };
+
+function fmtDate(d) {
+  if (!d) return '-';
+  return new Date(d+'T00:00:00').toLocaleDateString('hi-IN', { day:'numeric', month:'short', year:'numeric' });
+}
+function toast(m) { const t=$('toast'); t.textContent=m; t.style.display='block'; setTimeout(()=>t.style.display='none',2500); }
+function showErr(m) { const e=$('errbar'); e.style.display='block'; e.textContent='❌ '+m; }
+
+async function api(url, body) {
+  const res = await fetch(url, body ? { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body) } : undefined);
+  const data = await res.json();
+  if (data.error) throw new Error(data.error);
+  return data;
+}
+
+async function loadAll() {
+  try {
+    const [c,t,cl,f] = await Promise.all([api('/api/cases'), api('/api/tasks'), api('/api/clients'), api('/api/fees')]);
+    DB = { cases:c, tasks:t, clients:cl, fees:f };
+    $('errbar').style.display='none';
+    renderAll();
+  } catch(e) { showErr('Data load nahi hua: '+e.message); }
+}
+
+async function demoSync() { await loadAll(); toast('✅ e-Courts Sync पूरा (Demo Mode)'); }
+
+/* TABS */
+document.querySelectorAll('.nav-item').forEach(el => {
+  el.onclick = () => {
+    document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+    document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+    el.classList.add('active');
+    $('sec-'+el.dataset.tab).classList.add('active');
+    $('page-title').textContent = el.textContent.trim();
+  };
+});
+function toggleForm(type) { $('form-'+type).classList.toggle('open'); }
+
+/* DASHBOARD */
+function renderStats() {
+  const t = todayStr();
+  $('st-hearings').textContent = DB.cases.filter(c=>c.next_hearing_date===t).length;
+  $('st-cases').textContent = DB.cases.length;
+  $('st-tasks').textContent = DB.tasks.filter(x=>x.status==='pending').length;
+  $('st-fees').textContent = '₹' + DB.fees.filter(f=>f.status==='due').reduce((s,f)=>s+Number(f.amount),0).toLocaleString('hi-IN');
+}
+function renderDashboard() {
+  const t = todayStr();
+  const todays = DB.cases.filter(c=>c.next_hearing_date===t).sort((a,b)=>(a.item_number??99)-(b.item_number??99));
+  $('cl-today').innerHTML = todays.length ? todays.map(c=>`<tr>
+    <td><span class="itemno">${c.item_number??'-'}</span></td>
+    <td class="c-title">${esc(c.title)}</td>
+    <td><span class="hall">${esc(c.court_hall)}</span></td>
+    <td>${esc(c.stage)}</td></tr>`).join('') : '<tr><td colspan="4" class="empty">आज कोई सुनवाई नहीं है 🎉</td></tr>';
+  const week = DB.cases.filter(c=>c.next_hearing_date && c.next_hearing_date>t && c.next_hearing_date<=addDays(t,7));
+  $('up-list').innerHTML = week.length ? week.map(c=>`<tr>
+    <td>${fmtDate(c.next_hearing_date)}</td>
+    <td class="c-title">${esc(c.title)}</td>
+    <td><span class="hall">${esc(c.court_hall)}</span></td>
+    <td>${esc(c.stage)}</td></tr>`).join('') : '<tr><td colspan="4" class="empty">अगले 7 दिन में कोई सुनवाई नहीं</td></tr>';
+}
+
+/* CASES */
+function renderCases() {
+  $('case-count').textContent = DB.cases.length + ' / 20';
+  const t = todayStr();
+  $('cases-body').innerHTML = DB.cases.length ? DB.cases.map(c=>`<tr>
+    <td><div class="c-title">${esc(c.title)}</div><div class="c-sub">${c.cnr?'CNR: '+esc(c.cnr):''}</div></td>
+    <td>${esc(c.client_name)}</td>
+    <td><span class="hall">${esc(c.court_hall)}</span></td>
+    <td>${c.next_hearing_date===t ? fmtDate(c.next_hearing_date)+' <span class="badge b-today">आज</span>' : fmtDate(c.next_hearing_date)}</td>
+    <td>${esc(c.stage)}</td></tr>`).join('') : '<tr><td colspan="5" class="empty">कोई केस नहीं — "+ नया केस" दबाओ</td></tr>';
+}
+
+/* CAUSE LIST */
+function renderCauseList() {
+  if (!$('cl-date').value) $('cl-date').value = todayStr();
+  const d = $('cl-date').value;
+  const list = DB.cases.filter(c=>c.next_hearing_date===d).sort((a,b)=>(a.item_number??99)-(b.item_number??99));
+  $('cl-info').textContent = list.length + ' cases • ' + fmtDate(d) + (d===todayStr()?' (आज)':'');
+  $('cl-body').innerHTML = list.length ? list.map(c=>`<tr>
+    <td><span class="itemno">${c.item_number??'-'}</span></td>
+    <td><div class="c-title">${esc(c.title)}</div><div class="c-sub">${c.cnr?'CNR: '+esc(c.cnr):''}</div></td>
+    <td>${esc(c.client_name)}</td>
+    <td><span class="hall">${esc(c.court_hall)}</span></td>
+    <td>${esc(c.stage)}</td></tr>`).join('') : '<tr><td colspan="5" class="empty">इस तारीख को कोई केस नहीं</td></tr>';
+}
+
+/* TASKS */
+function renderTasks() {
+  $('tasks-body').innerHTML = DB.tasks.length ? DB.tasks.map(t=>`<tr>
+    <td class="c-title">${esc(t.title)}</td>
+    <td>${esc(t.case_title)}</td>
+    <td>${esc(t.assigned_to)}</td>
+    <td>${fmtDate(t.due_date)}</td>
+    <td><span class="badge ${t.status==='done'?'b-done':(t.due_date&&t.due_date<todayStr()?'b-due':'b-pending')}">${t.status==='done'?'पूरा ✓':(t.due_date&&t.due_date<todayStr()?'OVERDUE':'चालू')}</span></td>
+    <td>${t.status==='pending'?`<button class="btn sm green" onclick="toggleTask(${t.id})">पूरा करो</button>`:''}</td></tr>`).join('') : '<tr><td colspan="6" class="empty">कोई टास्क नहीं</td></tr>';
+}
+async function toggleTask(id) {
+  try { await api('/api/tasks',{action:'toggle',id,status:'done'}); await loadAll(); toast('टास्क पूरा हुआ ✅'); }
+  catch(e) { showErr(e.message); }
+}
+
+/* CLIENTS */
+function renderClients() {
+  $('clients-body').innerHTML = DB.clients.length ? DB.clients.map(c=>`<tr>
+    <td class="c-title">${esc(c.name)}</td>
+    <td>${esc(c.phone)}</td>
+    <td>${esc(c.address)}</td>
+    <td><span class="badge b-upcoming">${c.case_count} केस</span></td></tr>`).join('') : '<tr><td colspan="4" class="empty">कोई क्लाइंट नहीं</td></tr>';
+}
+
+/* FEES */
+function renderFees() {
+  $('fees-body').innerHTML = DB.fees.length ? DB.fees.map(f=>`<tr>
+    <td class="c-title">${esc(f.client_name)}</td>
+    <td>₹${Number(f.amount).toLocaleString('hi-IN')}</td>
+    <td>${fmtDate(f.due_date)}</td>
+    <td><span class="badge ${f.status==='paid'?'b-paid':'b-due'}">${f.status==='paid'?'भुगतान हुआ ✓':'बकाया'}</span></td>
+    <td>${f.status==='due'?`<button class="btn sm green" onclick="markPaid(${f.id})">Paid करो</button>`:''}</td></tr>`).join('') : '<tr><td colspan="5" class="empty">कोई फीस एंट्री नहीं</td></tr>';
+  $('client-list').innerHTML = DB.clients.map(c=>`<option value="${esc(c.name)}">`).join('');
+}
+async function markPaid(id) {
+  try { await api('/api/fees',{action:'toggle',id,status:'paid'}); await loadAll(); toast('फीस पेमेंट दर्ज हुई 💰'); }
+  catch(e) { showErr(e.message); }
+}
+
+function renderCaseSelect() {
+  $('f-task-case').innerHTML = '<option value="">— कोई नहीं —</option>' + DB.cases.map(c=>`<option value="${c.id}">${esc(c.title)}</option>`).join('');
+}
+
+/* ADD FORMS */
+async function addCase() {
+  const title = $('f-case-title').value.trim();
+  if (!title) return toast('⚠️ केस का नाम ज़रूरी है');
+  try {
+    await api('/api/cases', {
+      title, cnr:$('f-case-cnr').value.trim(), client_name:$('f-case-client').value.trim(),
+      court_hall:$('f-case-hall').value.trim(), stage:$('f-case-stage').value.trim(),
+      next_hearing_date:$('f-case-date').value||null, item_number:$('f-case-item').value||null
+    });
+    ['f-case-title','f-case-cnr','f-case-client','f-case-hall','f-case-stage','f-case-date','f-case-item'].forEach(i=>$(i).value='');
+    toggleForm('case'); await loadAll(); toast('नया केस जुड़ गया ✅');
+  } catch(e) { showErr(e.message); }
+}
+async function addTask() {
+  const title = $('f-task-title').value.trim();
+  if (!title) return toast('⚠️ टास्क लिखो');
+  try {
+    await api('/api/tasks', {
+      title, assigned_to:$('f-task-who').value.trim(),
+      due_date:$('f-task-date').value||null, case_id:$('f-task-case').value||null
+    });
+    ['f-task-title','f-task-who','f-task-date'].forEach(i=>$(i).value='');
+    toggleForm('task'); await loadAll(); toast('टास्क जूनियर को मिल गया ✅');
+  } catch(e) { showErr(e.message); }
+}
+async function addClient() {
+  const name = $('f-client-name').value.trim();
+  if (!name) return toast('⚠️ क्लाइंट का नाम ज़रूरी है');
+  try {
+    await api('/api/clients', { name, phone:$('f-client-phone').value.trim(), address:$('f-client-addr').value.trim() });
+    ['f-client-name','f-client-phone','f-client-addr'].forEach(i=>$(i).value='');
+    toggleForm('client'); await loadAll(); toast('नया क्लाइंट जुड़ गया ✅');
+  } catch(e) { showErr(e.message); }
+}
+async function addFee() {
+  const client = $('f-fee-client').value.trim();
+  if (!client || !$('f-fee-amount').value) return toast('⚠️ क्लाइंट और रकम ज़रूरी है');
+  try {
+    await api('/api/fees', { client_name:client, amount:$('f-fee-amount').value, due_date:$('f-fee-date').value||null });
+    ['f-fee-client','f-fee-amount','f-fee-date'].forEach(i=>$(i).value='');
+    toggleForm('fee'); await loadAll(); toast('फीस एंट्री सेव हुई ✅');
+  } catch(e) { showErr(e.message); }
+}
+
+function renderAll() {
+  renderStats(); renderDashboard(); renderCases(); renderCauseList(); renderTasks(); renderClients(); renderFees(); renderCaseSelect();
+}
+$('cl-date').value = todayStr();
+loadAll();
+</script>
+</body>
+</html>
